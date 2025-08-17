@@ -141,6 +141,10 @@ export function Clubs() {
 
 	const handleCreateClub = async (e) => {
 		e.preventDefault();
+		if (!newClub.name || !newClub.description || !newClub.category) {
+			toast.error("Please fill all required fields");
+			return;
+		}
 		if (!user?.isAdmin && user?.role !== "admin") {
 			toast.error("Only admins can create clubs");
 			return;
@@ -149,12 +153,11 @@ export function Clubs() {
 		try {
 			const clubData = {
 				...newClub,
-				members: [],
-				events: [],
-				founded: new Date(),
+				founded: new Date().getFullYear().toString(),
 				image:
 					newClub.image ||
 					"https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=400",
+				status: "active",
 			};
 
 			await apiService.createClub(clubData);
@@ -162,19 +165,31 @@ export function Clubs() {
 			toast.success("Club created successfully!");
 		} catch (error) {
 			console.error("Failed to create club:", error);
-			toast.error("Failed to create club");
+			toast.error(error.message || "Failed to create club");
 		}
 
 		setNewClub({ name: "", category: "Academic", description: "", image: "" });
 		setShowNewClubForm(false);
 	};
 
-	const handleDeleteClub = (clubId) => {
+	const handleDeleteClub = async (clubId) => {
 		if (!user?.isAdmin && user?.role !== "admin") {
 			toast.error("Only admins can delete clubs");
 			return;
 		}
-		toast.success("Club deleted successfully!");
+		
+		if (!confirm("Are you sure you want to delete this club?")) {
+			return;
+		}
+
+		try {
+			await apiService.deleteClub(clubId);
+			await fetchClubs();
+			toast.success("Club deleted successfully!");
+		} catch (error) {
+			console.error('Failed to delete club:', error);
+			toast.error(error.message || "Failed to delete club");
+		}
 	};
 
 	return (

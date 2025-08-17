@@ -309,7 +309,7 @@ class ApiService {
   async voteInElection(electionId, candidateId) {
     return this.request(`/elections/${electionId}/vote`, {
       method: 'POST',
-      body: { candidateId },
+      body: candidateId,
     });
   }
 

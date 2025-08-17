@@ -97,6 +97,10 @@ export function Elections() {
 
 	const handleCreateElection = async (e) => {
 		e.preventDefault();
+		if (!newElection.title || !newElection.description || !newElection.startDate || !newElection.endDate) {
+			toast.error("Please fill all required fields");
+			return;
+		}
 		if (newElection.candidates.length < 2) {
 			toast.error("At least two candidates are required");
 			return;
@@ -109,9 +113,11 @@ export function Elections() {
 		try {
 			const electionData = {
 				...newElection,
-				status: "Pending",
+				electionType: "general",
+				isPublic: true,
 				totalVotes: 0,
 				eligibleVoters: 12547,
+				rules: ["One vote per student", "Valid student ID required"],
 			};
 
 			await apiService.createElection(electionData);
@@ -119,7 +125,7 @@ export function Elections() {
 			toast.success("Election created successfully!");
 		} catch (error) {
 			console.error('Failed to create election:', error);
-			toast.error("Failed to create election");
+			toast.error(error.message || "Failed to create election");
 			return;
 		}
 
@@ -131,6 +137,26 @@ export function Elections() {
 			candidates: [],
 		});
 		setShowNewElectionForm(false);
+	};
+
+	const handleDeleteElection = async (electionId) => {
+		if (!user?.isAdmin && user?.role !== "admin") {
+			toast.error("Only admins can delete elections");
+			return;
+		}
+		
+		if (!confirm("Are you sure you want to delete this election?")) {
+			return;
+		}
+
+		try {
+			await apiService.deleteElection(electionId);
+			await fetchElections();
+			toast.success("Election deleted successfully!");
+		} catch (error) {
+			console.error('Failed to delete election:', error);
+			toast.error(error.message || "Failed to delete election");
+		}
 	};
 
 	const handleVote = async (electionId, candidateId) => {
@@ -145,17 +171,23 @@ export function Elections() {
 		}
 
 		try {
-			await apiService.voteInElection(electionId, candidateId);
+			await apiService.voteInElection(electionId, { candidateId });
 			setVotedElections(new Set([...votedElections, electionId]));
 			await fetchElections();
 			toast.success("Vote cast successfully!");
 			setSelectedElection(null);
 		} catch (error) {
-			toast.error("Failed to cast vote");
+			console.error('Failed to cast vote:', error);
+			toast.error(error.message || "Failed to cast vote");
 		}
 	};
 
-	const handleDeleteElection = (electionId) => {
+	// Check if user has already voted in an election
+	const hasUserVoted = (election) => {
+		return election.voters && election.voters.some(voter => 
+			voter.user === user?.id || voter.user === user?._id
+		);
+	};
 		if (!user?.isAdmin && user?.role !== "admin") {
 			toast.error("Only admins can delete elections");
 			return;

@@ -128,7 +128,20 @@ router.get('/:id', optionalAuth, async (req, res) => {
 // @access  Private/Admin
 router.post('/', protect, adminOnly, validateClub, async (req, res) => {
   try {
-    const { name, description, category, founded, image, contactEmail, meetingSchedule, requirements } = req.body;
+    const { 
+      name, 
+      description, 
+      category, 
+      founded, 
+      image, 
+      contactEmail, 
+      officeLocation,
+      contactPhone,
+      website,
+      meetingSchedule, 
+      requirements,
+      status 
+    } = req.body;
 
     // Check if club name already exists
     const existingClub = await Club.findOne({ name: { $regex: new RegExp(`^${name}$`, 'i') } });
@@ -146,9 +159,12 @@ router.post('/', protect, adminOnly, validateClub, async (req, res) => {
       founded,
       image,
       contactEmail,
+      officeLocation,
+      contactPhone,
+      website,
       meetingSchedule,
       requirements,
-      status: 'active' // Admin created clubs are automatically active
+      status: status || 'active' // Admin created clubs are automatically active
     });
 
     res.status(201).json({

@@ -317,7 +317,7 @@ router.delete('/:id', protect, adminOnly, async (req, res) => {
 // @access  Private
 router.post('/:id/vote', protect, async (req, res) => {
   try {
-    const { candidateId } = req.body;
+    const candidateId = req.body.candidateId || req.body;
 
     if (!candidateId) {
       return res.status(400).json({
@@ -362,16 +362,17 @@ router.post('/:id/vote', protect, async (req, res) => {
     // Record the vote
     election.voters.push({
       user: req.user._id || req.user.id,
-      candidate: candidateId,
+      candidate: candidateId.candidateId || candidateId,
       ipAddress: req.ip
     });
 
     // Update candidate vote count
-    candidate.votes += 1;
-    candidate.voters.push(req.user.id);
+    candidate.votes = (candidate.votes || 0) + 1;
+    if (!candidate.voters) candidate.voters = [];
+    candidate.voters.push(req.user._id || req.user.id);
 
     // Update total votes
-    election.totalVotes += 1;
+    election.totalVotes = (election.totalVotes || 0) + 1;
 
     await election.save();
 
